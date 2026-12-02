@@ -1,0 +1,2098 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Margaret's Easy Phone</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Load Atkinson Hyperlegible for clear senior legibility */
+    @import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&display=swap');
+
+    :root {
+      --bg-cream: #FDFBF7;
+      --bg-surface: #FFFFFF;
+      --bg-header: #F3EFE6;
+      --ink-primary: #1A1A1A;
+      --ink-secondary: #4A443C;
+      --border-warm: #D6CEC0;
+      --accent-green: #15803D;
+      --accent-blue: #1D4ED8;
+      --accent-purple: #7E22CE;
+      --accent-amber: #B45309;
+      --accent-teal: #0F766E;
+      --fb-blue: #1877F2;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-family: 'Atkinson Hyperlegible', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-cream);
+      color: var(--ink-primary);
+      font-size: 16px;
+      line-height: 1.5;
+      scroll-behavior: smooth;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    html.extra-large {
+      font-size: 19px;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg-cream);
+      color: var(--ink-primary);
+      overflow-x: hidden;
+    }
+
+    /* Prevent accidental text selection on buttons while keeping messages selectable */
+    button {
+      user-select: none;
+      touch-action: manipulation;
+      cursor: pointer;
+    }
+
+    /* High-visibility focus indicators for keyboard and switch access */
+    button:focus-visible,
+    input:focus-visible,
+    textarea:focus-visible,
+    select:focus-visible {
+      outline: 4px solid #D97706;
+      outline-offset: 3px;
+    }
+
+    /* Tactile press feedback for large senior-friendly buttons */
+    .senior-btn {
+      transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.15s ease;
+    }
+
+    .senior-btn:active {
+      transform: scale(0.985);
+    }
+
+    /* Pulse ring for active speakerphone call avatar */
+    @keyframes gentlePulse {
+      0%, 100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+      50% {
+        transform: scale(1.06);
+        opacity: 0.88;
+      }
+    }
+
+    .call-pulse {
+      animation: gentlePulse 2s infinite ease-in-out;
+    }
+
+    /* Animated voice equalizer bars when a voice is speaking */
+    @keyframes eqBounce {
+      0%, 100% {
+        transform: scaleY(0.35);
+      }
+      50% {
+        transform: scaleY(1);
+      }
+    }
+
+    .eq-bar {
+      display: inline-block;
+      width: 6px;
+      height: 28px;
+      border-radius: 9999px;
+      background-color: currentColor;
+      transform-origin: bottom;
+      animation: eqBounce 0.85s infinite ease-in-out;
+    }
+
+    .eq-bar:nth-child(2) {
+      animation-delay: 0.15s;
+    }
+
+    .eq-bar:nth-child(3) {
+      animation-delay: 0.3s;
+    }
+
+    .eq-bar:nth-child(4) {
+      animation-delay: 0.45s;
+    }
+
+    /* Custom accessible toggle switch for Demo Joke Button */
+    .demo-switch-track {
+      position: relative;
+      width: 60px;
+      height: 32px;
+      border-radius: 9999px;
+      background-color: #9CA3AF;
+      border: 2px solid #4B5563;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    input[type="checkbox"]:checked + .demo-switch-track {
+      background-color: #15803D;
+      border-color: #052E16;
+    }
+
+    .demo-switch-thumb {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      background-color: #FFFFFF;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
+      transition: transform 0.2s ease;
+    }
+
+    input[type="checkbox"]:checked + .demo-switch-track .demo-switch-thumb {
+      transform: translateX(28px);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .senior-btn,
+      .call-pulse,
+      .eq-bar,
+      .demo-switch-track,
+      .demo-switch-thumb {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-[#FDFBF7] text-[#1A1A1A] min-h-screen flex flex-col">
+
+  <!-- Top Accessibility & Status Bar -->
+  <header class="bg-[#F3EFE6] border-b-4 border-[#D6CEC0] px-4 py-4 sm:px-6 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-3xl mx-auto flex flex-col gap-3">
+      <!-- Date & Clock Row -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p id="live-day" class="text-xl sm:text-2xl font-bold text-[#3F3A34] leading-tight">Wednesday</p>
+          <p id="live-date" class="text-2xl sm:text-3xl font-bold text-[#1A1A1A] leading-tight">December 2, 2026</p>
+        </div>
+        <div class="bg-white border-2 border-[#C8BFB0] rounded-2xl px-4 py-2 shadow-sm text-right">
+          <span class="block text-sm font-bold uppercase tracking-wider text-[#5A534A]">Current Time</span>
+          <span id="live-time" class="text-2xl sm:text-3xl font-bold text-[#1A1A1A]">10:28 AM</span>
+        </div>
+      </div>
+
+      <!-- Helper Tools Row: Read Aloud & Text Size -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+        <button
+          type="button"
+          id="btn-read-screen"
+          onclick="readCurrentScreenAloud()"
+          class="senior-btn w-full bg-[#1E3A8A] hover:bg-[#172554] text-white border-4 border-[#172554] rounded-2xl py-3.5 px-4 flex items-center justify-center gap-3 shadow-md"
+          aria-label="Read this screen out loud">
+          <svg class="w-8 h-8 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
+          </svg>
+          <span id="read-screen-label" class="text-xl sm:text-2xl font-bold">Read Screen Aloud</span>
+        </button>
+
+        <button
+          type="button"
+          id="btn-text-size"
+          onclick="toggleTextSize()"
+          class="senior-btn w-full bg-white hover:bg-[#FAF7F0] text-[#1A1A1A] border-4 border-[#4A443C] rounded-2xl py-3.5 px-4 flex items-center justify-center gap-3 shadow-sm"
+          aria-label="Change text size between Normal and Extra Large">
+          <svg class="w-8 h-8 shrink-0 text-[#1A1A1A]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 7V4h16v3M9 20h6M12 4v16" />
+          </svg>
+          <span id="text-size-label" class="text-xl sm:text-2xl font-bold">Text Size: Normal</span>
+        </button>
+      </div>
+
+      <!-- Active Voice Speaking Banner (Shown while speech synthesis is active) -->
+      <div id="speaking-banner" class="hidden bg-[#1E3A8A] text-white border-4 border-[#93C5FD] rounded-2xl px-4 py-3 flex items-center justify-between gap-3 shadow-md" role="status" aria-live="polite">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="flex items-end gap-1 h-7 text-[#93C5FD] shrink-0" aria-hidden="true">
+            <span class="eq-bar"></span>
+            <span class="eq-bar"></span>
+            <span class="eq-bar"></span>
+            <span class="eq-bar"></span>
+          </div>
+          <p id="speaking-banner-text" class="text-lg sm:text-xl font-bold truncate">Speaking...</p>
+        </div>
+        <button
+          type="button"
+          onclick="stopSpeaking()"
+          class="senior-btn bg-[#DC2626] hover:bg-[#B91C1C] text-white border-2 border-white rounded-xl px-4 py-2 text-lg font-bold shrink-0">
+          Stop Voice
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main id="app-container" class="flex-1 max-w-3xl w-full mx-auto px-4 py-6 sm:px-6 pb-12">
+    <!-- Dynamic View Injected Here -->
+  </main>
+
+  <!-- Footer with Safe Helper / Reset & Demo Switch -->
+  <footer class="max-w-3xl w-full mx-auto px-4 pb-8 pt-2">
+    <div class="border-t-2 border-[#E2DBD0] pt-5 flex flex-col gap-4 text-[#5A534A]">
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+        <p class="text-lg font-bold text-center sm:text-left">Margaret's Easy Phone &bull; Simple &amp; Safe</p>
+        <button
+          type="button"
+          onclick="openConfirmModal({
+            title: 'Reset Demo Information?',
+            message: 'This puts back Margaret\'s original sample family contacts, photos, tasks, calendar items, and turns the Demo Joke Button OFF.',
+            confirmText: 'YES, RESET DEMO',
+            cancelText: 'NO, KEEP MY CHANGES',
+            confirmColor: 'amber',
+            onConfirm: () => { resetDemoData(); }
+          })"
+          class="text-lg underline font-bold hover:text-[#1A1A1A] py-2 px-3 rounded-xl">
+          Helper: Reset Demo Data
+        </button>
+      </div>
+
+      <!-- Discreet Demo Switch for Marketplace Joke Button (OFF by default) -->
+      <div class="bg-[#F3EFE6] border-2 border-[#D6CEC0] rounded-2xl px-4 py-3 flex items-center justify-between gap-4">
+        <label for="demo-joke-toggle" class="text-base sm:text-lg font-bold text-[#3F3A34] cursor-pointer">
+          Demo Joke Button (Facebook Marketplace Gag)
+        </label>
+        <div class="flex items-center gap-2.5">
+          <span id="demo-joke-status" class="text-sm sm:text-base font-bold uppercase tracking-wide text-[#5A534A]">OFF</span>
+          <input
+            type="checkbox"
+            id="demo-joke-toggle"
+            onchange="toggleMarketplaceJokeDemo(this.checked)"
+            class="sr-only" />
+          <label for="demo-joke-toggle" class="demo-switch-track m-0">
+            <span class="demo-switch-thumb"></span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- DELIBERATE ACTION CONFIRMATION MODAL -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="bg-[#FDFBF7] border-4 border-[#1A1A1A] rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl">
+      <div id="modal-avatar-wrap" class="hidden mb-4 flex justify-center"></div>
+      <h2 id="modal-title" class="text-3xl sm:text-4xl font-bold text-[#1A1A1A] text-center mb-4 leading-snug">
+        Are you sure?
+      </h2>
+      <p id="modal-message" class="text-2xl text-[#2D2A26] text-center mb-8 leading-relaxed">
+        Please tap a button below to choose.
+      </p>
+      <div class="flex flex-col gap-5">
+        <button
+          type="button"
+          id="modal-confirm-btn"
+          class="senior-btn w-full bg-[#15803D] hover:bg-[#166534] text-white border-4 border-[#052E16] rounded-2xl py-5 px-6 text-2xl sm:text-3xl font-bold shadow-lg flex items-center justify-center gap-3">
+          <span>YES, CONTINUE</span>
+        </button>
+        <button
+          type="button"
+          id="modal-cancel-btn"
+          onclick="closeConfirmModal()"
+          class="senior-btn w-full bg-[#E5E0D8] hover:bg-[#D6CFC3] text-[#1A1A1A] border-4 border-[#4A443C] rounded-2xl py-5 px-6 text-2xl sm:text-3xl font-bold shadow-md flex items-center justify-center gap-3">
+          <span>NO, GO BACK</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SIMULATED ACTIVE CALL OVERLAY -->
+  <div id="active-call-screen" class="hidden fixed inset-0 z-50 bg-[#0F291E] text-white flex flex-col justify-between p-6 sm:p-10 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="call-person-name">
+    <div class="max-w-xl mx-auto w-full text-center pt-4">
+      <div class="inline-block bg-[#15803D] border-2 border-[#4ADE80] rounded-full px-6 py-2 mb-5">
+        <span id="call-status-badge" class="text-xl sm:text-2xl font-bold tracking-wide uppercase">Calling Family...</span>
+      </div>
+
+      <div id="call-avatar" class="w-28 h-28 sm:w-36 sm:h-36 rounded-full mx-auto mb-5 border-4 border-white flex items-center justify-center text-5xl font-bold shadow-xl call-pulse">
+        S
+      </div>
+
+      <h2 id="call-person-name" class="text-4xl sm:text-5xl font-bold mb-2">Sarah</h2>
+      <p id="call-person-relation" class="text-2xl sm:text-3xl text-[#BBF7D0] mb-3">Daughter</p>
+      <p id="call-timer" class="text-2xl sm:text-3xl font-bold text-white/90">Ringing...</p>
+
+      <!-- Live Voice Visualizer & Greeting Card -->
+      <div class="mt-6 bg-[#183A2C] border-2 border-[#4ADE80]/60 rounded-3xl p-5 text-left">
+        <div class="flex items-center justify-between gap-3 mb-2">
+          <span class="text-base sm:text-lg font-bold uppercase tracking-wider text-[#86EFAC]" id="call-voice-label">Voice Profile</span>
+          <div id="call-eq" class="flex items-end gap-1 h-7 text-[#4ADE80]" aria-hidden="true">
+            <span class="eq-bar"></span>
+            <span class="eq-bar"></span>
+            <span class="eq-bar"></span>
+            <span class="eq-bar"></span>
+          </div>
+        </div>
+        <p id="call-greeting-preview" class="text-xl sm:text-2xl text-white leading-snug italic">
+          "Connecting to family..."
+        </p>
+        <button
+          type="button"
+          id="btn-hear-greeting-again"
+          class="senior-btn mt-4 w-full bg-[#15803D] hover:bg-[#166534] text-white border-2 border-[#86EFAC] rounded-2xl py-3.5 px-4 text-xl font-bold flex items-center justify-center gap-2">
+          <svg class="w-6 h-6 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07" />
+          </svg>
+          <span>Hear Greeting Again</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="max-w-xl mx-auto w-full pt-6 pb-4 flex flex-col gap-4">
+      <button
+        type="button"
+        id="btn-speakerphone"
+        onclick="toggleSpeakerphone()"
+        class="senior-btn w-full bg-[#1E3A2F] border-4 border-[#86EFAC] text-white rounded-2xl py-5 px-6 text-2xl font-bold flex items-center justify-center gap-3">
+        <svg class="w-8 h-8 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07" />
+        </svg>
+        <span id="speaker-label">Speakerphone: ON (Loud &amp; Clear)</span>
+      </button>
+
+      <button
+        type="button"
+        onclick="endActiveCall()"
+        class="senior-btn w-full bg-[#DC2626] hover:bg-[#B91C1C] text-white border-4 border-white rounded-3xl py-6 px-6 text-3xl font-bold shadow-2xl flex items-center justify-center gap-4">
+        <svg class="w-10 h-10 shrink-0" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+        <span>END CALL</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- FRIENDLY TOAST / FEEDBACK BANNER -->
+  <div id="toast-banner" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 max-w-lg w-[92%] bg-[#1A1A1A] text-white border-4 border-[#FBBF24] rounded-2xl px-6 py-5 shadow-2xl text-center" role="status" aria-live="polite">
+    <p id="toast-text" class="text-2xl font-bold leading-snug"></p>
+  </div>
+
+  <!-- REALISTIC-LOOKING FACEBOOK MARKETPLACE PARODY MODAL -->
+  <div id="joke-marketplace-modal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-3 sm:p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="joke-modal-title">
+    <div class="bg-[#F0F2F5] border-2 border-[#CED0D4] rounded-3xl max-w-xl w-full overflow-hidden shadow-2xl my-auto">
+      <!-- Realistic Facebook Marketplace Top App Bar -->
+      <div class="bg-[#1877F2] text-white px-5 py-4 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-white text-[#1877F2] flex items-center justify-center font-bold text-2xl shadow-sm shrink-0">
+            f
+          </div>
+          <div>
+            <p class="text-xl sm:text-2xl font-bold leading-tight">Marketplace</p>
+            <p class="text-sm sm:text-base text-white/90">Local Buy &amp; Sell &bull; Public</p>
+          </div>
+        </div>
+        <span class="bg-[#22C55E] text-white border border-white/60 px-3 py-1 rounded-full text-sm sm:text-base font-bold tracking-wide shadow-sm flex items-center gap-1.5 shrink-0">
+          <span class="w-2.5 h-2.5 rounded-full bg-white inline-block animate-pulse"></span>
+          LIVE LISTING
+        </span>
+      </div>
+
+      <!-- Listing Body -->
+      <div class="p-5 sm:p-6 space-y-4">
+        <div class="bg-white rounded-2xl p-5 border border-[#DADDE1] shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+            <span class="text-3xl sm:text-4xl font-bold text-[#050505]">FREE</span>
+            <span class="bg-[#E7F3FF] text-[#1877F2] px-3 py-1 rounded-lg text-base sm:text-lg font-bold">
+              Listed just now &bull; Pewaukee, WI
+            </span>
+          </div>
+
+          <h2 id="joke-modal-title" class="text-2xl sm:text-3xl font-bold text-[#050505] leading-snug mt-1">
+            Margaret's Complete Personal File &amp; Secret Cookie Location
+          </h2>
+
+          <div class="mt-3 pt-3 border-t border-[#E4E6EB] flex flex-wrap items-center gap-x-4 gap-y-1 text-lg text-[#65676B]">
+            <span>Condition: <strong class="text-[#050505]">Used - Good</strong></span>
+            <span>&bull;</span>
+            <span>Availability: <strong class="text-[#15803D]">In Stock</strong></span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <button
+            type="button"
+            onclick="showToast('Just kidding—nobody can message this fake listing!')"
+            class="senior-btn bg-[#1877F2] hover:bg-[#166FE5] text-white rounded-xl py-3 px-2 text-base sm:text-lg font-bold shadow-sm">
+            Message Seller
+          </button>
+          <button
+            type="button"
+            onclick="showToast('Haha! Nothing was actually shared anywhere.')"
+            class="senior-btn bg-[#E4E6EB] hover:bg-[#D8DADF] text-[#050505] rounded-xl py-3 px-2 text-base sm:text-lg font-bold">
+            Share
+          </button>
+          <button
+            type="button"
+            onclick="showToast('Nice try! Zero dollars spent and zero info leaked.')"
+            class="senior-btn bg-[#E4E6EB] hover:bg-[#D8DADF] text-[#050505] rounded-xl py-3 px-2 text-base sm:text-lg font-bold">
+            Boost Listing
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-[#DADDE1] shadow-sm">
+          <h3 class="text-xl font-bold text-[#050505] mb-3 border-b border-[#E4E6EB] pb-2">
+            Details &amp; Leaked Specifications
+          </h3>
+          <dl class="space-y-2.5 text-lg sm:text-xl">
+            <div class="flex flex-col sm:flex-row sm:justify-between gap-0.5">
+              <dt class="text-[#65676B] font-bold">Mother's Maiden Name:</dt>
+              <dd class="text-[#050505] font-bold">Butterscotch</dd>
+            </div>
+            <div class="flex flex-col sm:flex-row sm:justify-between gap-0.5">
+              <dt class="text-[#65676B] font-bold">Social Security Number:</dt>
+              <dd class="text-[#050505] font-bold">000-00-NICE-TRY</dd>
+            </div>
+            <div class="flex flex-col sm:flex-row sm:justify-between gap-0.5">
+              <dt class="text-[#65676B] font-bold">Secret Cookie Tin Location:</dt>
+              <dd class="text-[#050505] font-bold">Behind the oatmeal on top shelf</dd>
+            </div>
+            <div class="flex flex-col sm:flex-row sm:justify-between gap-0.5">
+              <dt class="text-[#65676B] font-bold">Current Wi-Fi Password:</dt>
+              <dd class="text-[#050505] font-bold">AskSarah123</dd>
+            </div>
+            <div class="flex flex-col sm:flex-row sm:justify-between gap-0.5">
+              <dt class="text-[#65676B] font-bold">Weather Opinion:</dt>
+              <dd class="text-[#050505] font-bold">"Too windy for December"</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-[#DADDE1] shadow-sm flex items-center gap-4">
+          <div class="w-14 h-14 rounded-full bg-[#1877F2] text-white flex items-center justify-center text-2xl font-bold shrink-0">
+            M
+          </div>
+          <div>
+            <p class="text-xl font-bold text-[#050505]">Margaret</p>
+            <p class="text-base sm:text-lg text-[#65676B]">Joined Facebook in 2011 &bull; Highly Rated Seller</p>
+          </div>
+        </div>
+
+        <div class="bg-[#DCFCE7] border-4 border-[#15803D] rounded-2xl p-4 text-center">
+          <p class="text-lg sm:text-xl font-bold text-[#052E16] mb-3">
+            JUST KIDDING! Nothing was actually posted anywhere, and your real info is 100% safe!
+          </p>
+          <button
+            type="button"
+            onclick="closeMarketplaceJoke()"
+            class="senior-btn w-full bg-[#15803D] hover:bg-[#166534] text-white border-4 border-[#052E16] rounded-2xl py-4 px-6 text-2xl font-bold shadow-md">
+            UNDO / CLOSE
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. VOICE PROFILES & SMART VOICE DISTRIBUTION
+       ========================================================================== */
+    const VOICE_PROFILES = {
+      sarah: {
+        id: 'sarah',
+        label: 'Warm Female Voice',
+        pitch: 1.12,
+        rate: 0.9,
+        preferredHints: ['female', 'samantha', 'victoria', 'karen', 'zira', 'google us english', 'moira', 'fiona'],
+        sampleText: 'Hi Mom! It is Sarah. I am always right here whenever you want to chat or see pictures.',
+        greetingText: 'Hi Mom! It is Sarah! So good to hear your voice. How is your day going?'
+      },
+      david: {
+        id: 'david',
+        label: 'Deep Calm Voice',
+        pitch: 0.84,
+        rate: 0.86,
+        preferredHints: ['male', 'daniel', 'alex', 'david', 'arthur', 'fred', 'google uk english male', 'thomas'],
+        sampleText: 'Hey Mom, it is David. Let me know if you need anything around the house or just want to say hello.',
+        greetingText: 'Hey Mom, it is David! Glad you called. What is on your mind today?'
+      },
+      emily: {
+        id: 'emily',
+        label: 'Bright Youthful Voice',
+        pitch: 1.26,
+        rate: 0.96,
+        preferredHints: ['female', 'allison', 'ava', 'serena', 'tessa', 'samantha', 'google us english'],
+        sampleText: 'Hi Grandma! It is Emily! I love seeing your photos and hearing from you.',
+        greetingText: 'Hi Grandma! It is Emily! I am so happy to talk with you!'
+      },
+      doctor: {
+        id: 'doctor',
+        label: 'Clear Office Voice',
+        pitch: 0.96,
+        rate: 0.85,
+        preferredHints: ['natural', 'enhanced', 'samantha', 'daniel', 'karen', 'alex', 'google'],
+        sampleText: 'Hello Margaret, this is Dr. Miller’s Office. We are here to help with appointments and questions.',
+        greetingText: 'Hello Margaret, this is Dr. Miller’s Office. How can our care team help you today?'
+      },
+      helper: {
+        id: 'helper',
+        label: 'Calm Helper Voice',
+        pitch: 1.0,
+        rate: 0.88,
+        preferredHints: ['samantha', 'karen', 'daniel', 'victoria', 'google'],
+        sampleText: 'Hello Margaret, I am your calm phone helper. I can read messages and screens out loud for you.',
+        greetingText: 'Hello Margaret, I am here to help make things clear and easy.'
+      }
+    };
+
+    function getAvailableVoices() {
+      if (!('speechSynthesis' in window)) return [];
+      return window.speechSynthesis.getVoices() || [];
+    }
+
+    function getVoiceForProfile(profileId) {
+      const voices = getAvailableVoices();
+      if (!voices.length) return null;
+
+      const englishVoices = voices.filter(v => (v.lang || '').toLowerCase().startsWith('en'));
+      const pool = englishVoices.length ? englishVoices : voices;
+      const profile = VOICE_PROFILES[profileId] || VOICE_PROFILES.helper;
+
+      // Try matching preferred voice hints first
+      for (const hint of profile.preferredHints) {
+        const match = pool.find(v => v.name.toLowerCase().includes(hint));
+        if (match) return match;
+      }
+
+      // Smart distribution across profile order so distinct contacts get distinct voices when available
+      const order = ['sarah', 'david', 'emily', 'doctor', 'helper'];
+      const idx = Math.max(0, order.indexOf(profileId));
+      return pool[idx % pool.length] || null;
+    }
+
+    function updateSpeakingUI(isSpeaking, labelText = '') {
+      const banner = document.getElementById('speaking-banner');
+      const bannerText = document.getElementById('speaking-banner-text');
+      const eqEl = document.getElementById('call-eq');
+
+      if (banner && bannerText) {
+        if (isSpeaking) {
+          bannerText.textContent = labelText || 'Speaking aloud...';
+          banner.classList.remove('hidden');
+        } else {
+          banner.classList.add('hidden');
+        }
+      }
+
+      if (eqEl) {
+        eqEl.style.opacity = isSpeaking ? '1' : '0.35';
+      }
+    }
+
+    function stopSpeaking() {
+      if ('speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+        } catch (err) {
+          console.warn('Speech cancel error:', err);
+        }
+      }
+      updateSpeakingUI(false);
+    }
+
+    function speakWithProfile(text, profileId = 'helper', speakerLabel = '') {
+      if (!text) return;
+      if (!('speechSynthesis' in window)) {
+        showToast('Voice playback is not supported in this browser.');
+        return;
+      }
+
+      try {
+        window.speechSynthesis.cancel();
+        const profile = VOICE_PROFILES[profileId] || VOICE_PROFILES.helper;
+        const utterance = new SpeechSynthesisUtterance(text);
+        const voice = getVoiceForProfile(profileId);
+        if (voice) {
+          utterance.voice = voice;
+        }
+        utterance.pitch = profile.pitch;
+        utterance.rate = profile.rate;
+        utterance.volume = 1.0;
+
+        const displayLabel = speakerLabel || profile.label;
+        utterance.onstart = () => updateSpeakingUI(true, `${displayLabel}: "${text}"`);
+        utterance.onend = () => updateSpeakingUI(false);
+        utterance.onerror = () => updateSpeakingUI(false);
+
+        updateSpeakingUI(true, `${displayLabel}: "${text}"`);
+        window.speechSynthesis.speak(utterance);
+      } catch (err) {
+        updateSpeakingUI(false);
+        showToast('Could not play voice right now.');
+      }
+    }
+
+    function speakText(text) {
+      speakWithProfile(text, 'helper', 'Calm Helper Voice');
+    }
+
+    /* ==========================================================================
+       2. INITIAL DATA & LOCALSTORAGE PERSISTENCE
+       ========================================================================== */
+    const STORAGE_KEY = 'margaret_easy_phone_v2';
+
+    const SAMPLE_PHOTOS = [
+      {
+        id: 'photo-garden',
+        title: 'Blooming Porch Roses',
+        caption: 'My pink roses opened up this morning!',
+        svg: `<svg viewBox="0 0 400 260" class="w-full h-56 sm:h-64 rounded-2xl bg-[#FCE7F3]" role="img" aria-label="Blooming pink roses in sunlight">
+          <rect width="400" height="260" fill="#E0F2FE"/>
+          <rect y="170" width="400" height="90" fill="#86EFAC"/>
+          <circle cx="330" cy="55" r="32" fill="#FDE047"/>
+          <path d="M120 220 Q120 140 140 110 M200 220 Q200 130 200 95 M280 220 Q280 145 265 115" stroke="#15803D" stroke-width="10" fill="none" stroke-linecap="round"/>
+          <circle cx="140" cy="105" r="34" fill="#F43F5E"/>
+          <circle cx="140" cy="105" r="18" fill="#FDA4AF"/>
+          <circle cx="200" cy="90" r="38" fill="#EC4899"/>
+          <circle cx="200" cy="90" r="20" fill="#FBCFE8"/>
+          <circle cx="265" cy="110" r="34" fill="#E11D48"/>
+          <circle cx="265" cy="110" r="18" fill="#FECDD3"/>
+        </svg>`
+      },
+      {
+        id: 'photo-puppy',
+        title: 'Barnaby the Golden Puppy',
+        caption: 'Barnaby taking a sunny nap on the rug.',
+        svg: `<svg viewBox="0 0 400 260" class="w-full h-56 sm:h-64 rounded-2xl bg-[#FEF3C7]" role="img" aria-label="Golden puppy sleeping on a rug">
+          <rect width="400" height="260" fill="#FEF3C7"/>
+          <ellipse cx="200" cy="215" rx="140" ry="26" fill="#FDE68A"/>
+          <circle cx="200" cy="135" r="68" fill="#D97706"/>
+          <ellipse cx="135" cy="135" rx="24" ry="48" fill="#B45309" transform="rotate(15 135 135)"/>
+          <ellipse cx="265" cy="135" rx="24" ry="48" fill="#B45309" transform="rotate(-15 265 135)"/>
+          <circle cx="176" cy="122" r="9" fill="#1A1A1A"/>
+          <circle cx="224" cy="122" r="9" fill="#1A1A1A"/>
+          <ellipse cx="200" cy="148" rx="16" ry="11" fill="#1A1A1A"/>
+          <path d="M180 165 Q200 182 220 165" stroke="#1A1A1A" stroke-width="6" fill="none" stroke-linecap="round"/>
+        </svg>`
+      },
+      {
+        id: 'photo-tea',
+        title: 'Afternoon Tea & Lemon Cake',
+        caption: 'Fresh lemon cake ready for visitors!',
+        svg: `<svg viewBox="0 0 400 260" class="w-full h-56 sm:h-64 rounded-2xl bg-[#FFEDD5]" role="img" aria-label="Lemon cake on a white plate">
+          <rect width="400" height="260" fill="#FFEDD5"/>
+          <rect y="185" width="400" height="75" fill="#FED7AA"/>
+          <ellipse cx="200" cy="190" rx="135" ry="24" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="4"/>
+          <rect x="135" y="125" width="130" height="60" rx="14" fill="#FBBF24"/>
+          <path d="M135 140 Q167 155 200 140 Q232 155 265 140" stroke="#FFFBEB" stroke-width="10" fill="none" stroke-linecap="round"/>
+          <circle cx="200" cy="115" r="14" fill="#EF4444"/>
+        </svg>`
+      },
+      {
+        id: 'photo-family',
+        title: 'Sunday Family Picnic',
+        caption: 'Sunny afternoon at the park with everyone.',
+        svg: `<svg viewBox="0 0 400 260" class="w-full h-56 sm:h-64 rounded-2xl bg-[#DCFCE7]" role="img" aria-label="Family smiling outdoors on a sunny day">
+          <rect width="400" height="260" fill="#BAE6FD"/>
+          <rect y="165" width="400" height="95" fill="#4ADE80"/>
+          <circle cx="75" cy="55" r="30" fill="#FACC15"/>
+          <circle cx="155" cy="120" r="24" fill="#FDBA74"/>
+          <rect x="131" y="146" width="48" height="54" rx="16" fill="#2563EB"/>
+          <circle cx="245" cy="120" r="24" fill="#FDBA74"/>
+          <rect x="221" y="146" width="48" height="54" rx="16" fill="#DB2777"/>
+          <circle cx="200" cy="142" r="18" fill="#FDBA74"/>
+          <rect x="182" y="162" width="36" height="42" rx="12" fill="#F59E0B"/>
+        </svg>`
+      }
+    ];
+
+    const DEFAULT_DATA = {
+      extraLargeText: false,
+      showMarketplaceJoke: false,
+      contacts: [
+        {
+          id: 'c1',
+          name: 'Sarah',
+          relation: 'Daughter',
+          phone: '(262) 555-0142',
+          color: '#15803D',
+          initial: 'S',
+          voiceProfileId: 'sarah'
+        },
+        {
+          id: 'c2',
+          name: 'David',
+          relation: 'Son',
+          phone: '(262) 555-0198',
+          color: '#1D4ED8',
+          initial: 'D',
+          voiceProfileId: 'david'
+        },
+        {
+          id: 'c3',
+          name: 'Emily',
+          relation: 'Granddaughter',
+          phone: '(262) 555-0177',
+          color: '#7E22CE',
+          initial: 'E',
+          voiceProfileId: 'emily'
+        },
+        {
+          id: 'c4',
+          name: "Dr. Miller's Office",
+          relation: 'Family Doctor',
+          phone: '(262) 555-0110',
+          color: '#B45309',
+          initial: 'Dr',
+          voiceProfileId: 'doctor'
+        }
+      ],
+      messages: [
+        {
+          id: 'm1',
+          sender: 'Sarah',
+          senderRelation: 'Daughter',
+          senderColor: '#15803D',
+          voiceProfileId: 'sarah',
+          time: 'Today, 9:15 AM',
+          text: 'Good morning Mom! Look at Barnaby sleeping in the sunbeam. Can I bring over fresh strawberries around 3:00 PM today?',
+          photoId: 'photo-puppy',
+          fromMargaret: false
+        },
+        {
+          id: 'm2',
+          sender: 'Emily',
+          senderRelation: 'Granddaughter',
+          senderColor: '#7E22CE',
+          voiceProfileId: 'emily',
+          time: 'Yesterday, 4:30 PM',
+          text: 'Hi Grandma! Thank you for the sweet card. I loved seeing you at dinner on Sunday. Love you so much!',
+          photoId: 'photo-family',
+          fromMargaret: false
+        },
+        {
+          id: 'm3',
+          sender: 'David',
+          senderRelation: 'Son',
+          senderColor: '#1D4ED8',
+          voiceProfileId: 'david',
+          time: 'Monday, 11:00 AM',
+          text: 'Hi Mom, just checking in to say I fixed your porch railing latch. Call me anytime if you need anything at all!',
+          photoId: null,
+          fromMargaret: false
+        }
+      ],
+      calendar: [
+        {
+          id: 'ev1',
+          dayGroup: 'Today',
+          time: '1:30 PM',
+          title: 'Hair Appointment with Linda',
+          note: 'Sarah is picking you up at 1:10 PM.'
+        },
+        {
+          id: 'ev2',
+          dayGroup: 'Today',
+          time: '3:00 PM',
+          title: 'Sarah Visits with Strawberries',
+          note: 'Relax on the front porch.'
+        },
+        {
+          id: 'ev3',
+          dayGroup: 'Tomorrow',
+          time: '10:00 AM',
+          title: 'Book Club at Pewaukee Library',
+          note: 'Bring your blue sweater.'
+        },
+        {
+          id: 'ev4',
+          dayGroup: 'This Week',
+          time: 'Sunday at 4:00 PM',
+          title: 'Family Dinner with David & Kids',
+          note: 'Roast chicken at David’s house.'
+        }
+      ],
+      tasks: [
+        { id: 't1', text: 'Take morning vitamins with breakfast', done: true },
+        { id: 't2', text: 'Water the pink porch roses', done: false },
+        { id: 't3', text: 'Reply to Sarah about strawberries', done: false },
+        { id: 't4', text: 'Set out blue sweater for tomorrow', done: false }
+      ]
+    };
+
+    let state = loadState();
+    let currentView = 'home';
+    let selectedPhotoToShare = null;
+    let uploadedCustomPhotoDataUrl = null;
+    let callInterval = null;
+    let callSeconds = 0;
+    let speakerOn = true;
+    let activeCallContact = null;
+    let toastTimeout = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_DATA));
+        const parsed = JSON.parse(raw);
+        return {
+          ...JSON.parse(JSON.stringify(DEFAULT_DATA)),
+          ...parsed,
+          showMarketplaceJoke: Boolean(parsed.showMarketplaceJoke)
+        };
+      } catch (err) {
+        return JSON.parse(JSON.stringify(DEFAULT_DATA));
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.warn('Could not save state:', err);
+      }
+    }
+
+    function resetDemoData() {
+      stopSpeaking();
+      state = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      state.showMarketplaceJoke = false;
+      selectedPhotoToShare = null;
+      uploadedCustomPhotoDataUrl = null;
+      saveState();
+      applyTextSizeClass();
+      syncDemoJokeToggleUI();
+      closeMarketplaceJoke(true);
+      navigateTo('home');
+      showToast('Demo information restored and Demo Joke Button turned OFF.');
+    }
+
+    /* ==========================================================================
+       3. CLOCK, ACCESSIBILITY, DEMO TOGGLE & AUDIO HELPERS
+       ========================================================================== */
+    function updateClock() {
+      const now = new Date();
+      const dayStr = now.toLocaleDateString('en-US', { weekday: 'long' });
+      const dateStr = now.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+      const timeStr = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+
+      const dayEl = document.getElementById('live-day');
+      const dateEl = document.getElementById('live-date');
+      const timeEl = document.getElementById('live-time');
+
+      if (dayEl) dayEl.textContent = dayStr;
+      if (dateEl) dateEl.textContent = dateStr;
+      if (timeEl) timeEl.textContent = timeStr;
+    }
+
+    function applyTextSizeClass() {
+      const htmlEl = document.documentElement;
+      const labelEl = document.getElementById('text-size-label');
+      if (state.extraLargeText) {
+        htmlEl.classList.add('extra-large');
+        if (labelEl) labelEl.textContent = 'Text Size: Extra Large';
+      } else {
+        htmlEl.classList.remove('extra-large');
+        if (labelEl) labelEl.textContent = 'Text Size: Normal';
+      }
+    }
+
+    function toggleTextSize() {
+      state.extraLargeText = !state.extraLargeText;
+      saveState();
+      applyTextSizeClass();
+      showToast(state.extraLargeText ? 'Text is now Extra Large!' : 'Text is now Normal size.');
+    }
+
+    function syncDemoJokeToggleUI() {
+      const checkbox = document.getElementById('demo-joke-toggle');
+      const statusLabel = document.getElementById('demo-joke-status');
+      const isOn = Boolean(state.showMarketplaceJoke);
+      if (checkbox) checkbox.checked = isOn;
+      if (statusLabel) {
+        statusLabel.textContent = isOn ? 'ON' : 'OFF';
+        statusLabel.className = isOn
+          ? 'text-sm sm:text-base font-bold uppercase tracking-wide text-[#15803D]'
+          : 'text-sm sm:text-base font-bold uppercase tracking-wide text-[#5A534A]';
+      }
+    }
+
+    function toggleMarketplaceJokeDemo(enabled) {
+      state.showMarketplaceJoke = Boolean(enabled);
+      saveState();
+      syncDemoJokeToggleUI();
+      if (!state.showMarketplaceJoke) {
+        closeMarketplaceJoke(true);
+      }
+      if (currentView === 'home') {
+        render();
+      }
+      showToast(state.showMarketplaceJoke ? 'Demo Joke Button is now ON.' : 'Demo Joke Button is now OFF.');
+    }
+
+    function readCurrentScreenAloud() {
+      const mainEl = document.getElementById('app-container');
+      if (!mainEl) return;
+      const clone = mainEl.cloneNode(true);
+      clone.querySelectorAll('svg, input, textarea, select').forEach(el => el.remove());
+      const cleanText = clone.innerText.replace(/\s+/g, ' ').trim();
+      speakWithProfile(cleanText, 'helper', 'Calm Helper Voice');
+    }
+
+    function playPleasantChime(loudTest = false) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const notes = loudTest ? [523.25, 659.25, 783.99, 1046.5] : [523.25, 659.25];
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.18);
+          gain.gain.setValueAtTime(loudTest ? 0.3 : 0.14, ctx.currentTime + idx * 0.18);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.18 + 0.48);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + idx * 0.18);
+          osc.stop(ctx.currentTime + idx * 0.18 + 0.52);
+        });
+      } catch (err) {
+        console.warn('Audio playback skipped:', err);
+      }
+    }
+
+    function showToast(message) {
+      const banner = document.getElementById('toast-banner');
+      const textEl = document.getElementById('toast-text');
+      if (!banner || !textEl) return;
+      textEl.textContent = message;
+      banner.classList.remove('hidden');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 4200);
+    }
+
+    /* ==========================================================================
+       4. CONFIRMATION MODAL & ACTIVE CALL LOGIC
+       ========================================================================== */
+    function openConfirmModal({ title, message, confirmText, cancelText, confirmColor = 'green', avatarHtml = '', onConfirm }) {
+      const modal = document.getElementById('confirm-modal');
+      const titleEl = document.getElementById('modal-title');
+      const msgEl = document.getElementById('modal-message');
+      const confirmBtn = document.getElementById('modal-confirm-btn');
+      const cancelBtn = document.getElementById('modal-cancel-btn');
+      const avatarWrap = document.getElementById('modal-avatar-wrap');
+
+      titleEl.textContent = title;
+      msgEl.textContent = message;
+      confirmBtn.innerHTML = `<span>${escapeHtml(confirmText || 'YES, CONTINUE')}</span>`;
+      cancelBtn.innerHTML = `<span>${escapeHtml(cancelText || 'NO, CANCEL')}</span>`;
+
+      if (avatarHtml) {
+        avatarWrap.innerHTML = avatarHtml;
+        avatarWrap.classList.remove('hidden');
+      } else {
+        avatarWrap.innerHTML = '';
+        avatarWrap.classList.add('hidden');
+      }
+
+      confirmBtn.className = 'senior-btn w-full text-white border-4 rounded-2xl py-5 px-6 text-2xl sm:text-3xl font-bold shadow-lg flex items-center justify-center gap-3 ';
+      if (confirmColor === 'amber') {
+        confirmBtn.className += 'bg-[#B45309] hover:bg-[#92400E] border-[#451A03]';
+      } else if (confirmColor === 'blue') {
+        confirmBtn.className += 'bg-[#1D4ED8] hover:bg-[#1E40AF] border-[#172554]';
+      } else {
+        confirmBtn.className += 'bg-[#15803D] hover:bg-[#166534] border-[#052E16]';
+      }
+
+      confirmBtn.onclick = () => {
+        closeConfirmModal();
+        if (typeof onConfirm === 'function') onConfirm();
+      };
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirm-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function previewContactVoiceSample(contactId) {
+      const contact = state.contacts.find(c => c.id === contactId);
+      if (!contact) return;
+      const profileId = contact.voiceProfileId || 'helper';
+      const profile = VOICE_PROFILES[profileId] || VOICE_PROFILES.helper;
+      speakWithProfile(profile.sampleText, profileId, `${contact.name} (${profile.label})`);
+    }
+
+    function replayActiveCallGreeting() {
+      if (!activeCallContact) return;
+      const profileId = activeCallContact.voiceProfileId || 'helper';
+      const profile = VOICE_PROFILES[profileId] || VOICE_PROFILES.helper;
+      speakWithProfile(profile.greetingText, profileId, `${activeCallContact.name} (${profile.label})`);
+    }
+
+    function startFamilyCall(contact) {
+      activeCallContact = contact;
+      const profileId = contact.voiceProfileId || 'helper';
+      const profile = VOICE_PROFILES[profileId] || VOICE_PROFILES.helper;
+
+      const screen = document.getElementById('active-call-screen');
+      const avatar = document.getElementById('call-avatar');
+      const nameEl = document.getElementById('call-person-name');
+      const relEl = document.getElementById('call-person-relation');
+      const timerEl = document.getElementById('call-timer');
+      const badgeEl = document.getElementById('call-status-badge');
+      const voiceLabelEl = document.getElementById('call-voice-label');
+      const greetingPreviewEl = document.getElementById('call-greeting-preview');
+      const replayBtn = document.getElementById('btn-hear-greeting-again');
+
+      avatar.style.backgroundColor = contact.color;
+      avatar.textContent = contact.initial;
+      nameEl.textContent = contact.name;
+      relEl.textContent = `${contact.relation} • ${contact.phone}`;
+      timerEl.textContent = 'Ringing...';
+      badgeEl.textContent = 'Calling Family...';
+      voiceLabelEl.textContent = profile.label;
+      greetingPreviewEl.textContent = `"${profile.greetingText}"`;
+      replayBtn.onclick = () => replayActiveCallGreeting();
+
+      speakerOn = true;
+      document.getElementById('speaker-label').textContent = 'Speakerphone: ON (Loud & Clear)';
+
+      screen.classList.remove('hidden');
+      playPleasantChime(false);
+
+      callSeconds = 0;
+      clearInterval(callInterval);
+      callInterval = setInterval(() => {
+        callSeconds++;
+        if (callSeconds === 2) {
+          badgeEl.textContent = 'Connected';
+          speakWithProfile(profile.greetingText, profileId, `${contact.name} (${profile.label})`);
+        }
+        if (callSeconds >= 2) {
+          const mins = Math.floor((callSeconds - 2) / 60);
+          const secs = (callSeconds - 2) % 60;
+          timerEl.textContent = `Connected • ${mins}:${secs < 10 ? '0' : ''}${secs}`;
+        }
+      }, 1000);
+    }
+
+    function toggleSpeakerphone() {
+      speakerOn = !speakerOn;
+      document.getElementById('speaker-label').textContent = speakerOn
+        ? 'Speakerphone: ON (Loud & Clear)'
+        : 'Speakerphone: OFF (Ear Piece)';
+    }
+
+    function endActiveCall() {
+      clearInterval(callInterval);
+      stopSpeaking();
+      activeCallContact = null;
+      document.getElementById('active-call-screen').classList.add('hidden');
+      showToast('Call ended. You are back on your screen.');
+    }
+
+    /* ==========================================================================
+       5. NAVIGATION & SHARED "GO BACK HOME" HEADER
+       ========================================================================== */
+    function navigateTo(view) {
+      stopSpeaking();
+      currentView = view;
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderBackHomeButton(pageTitle, accentColorHex) {
+      return `
+        <div class="mb-6">
+          <button
+            type="button"
+            onclick="navigateTo('home')"
+            class="senior-btn w-full bg-[#1A1A1A] hover:bg-[#33302B] text-white border-4 border-[#1A1A1A] rounded-3xl py-5 px-6 mb-6 shadow-lg flex items-center justify-center gap-4">
+            <svg class="w-9 h-9 shrink-0" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+            </svg>
+            <span class="text-2xl sm:text-3xl font-bold tracking-wide">GO BACK HOME</span>
+          </button>
+
+          <div class="border-l-8 pl-4 py-1" style="border-color: ${accentColorHex}">
+            <h1 class="text-3xl sm:text-4xl font-bold text-[#1A1A1A]">${escapeHtml(pageTitle)}</h1>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ==========================================================================
+       6. VIEW RENDERERS
+       ========================================================================== */
+    function render() {
+      const container = document.getElementById('app-container');
+      if (!container) return;
+
+      switch (currentView) {
+        case 'calls':
+          container.innerHTML = renderCallsView();
+          break;
+        case 'messages':
+          container.innerHTML = renderMessagesView();
+          break;
+        case 'calendar':
+          container.innerHTML = renderCalendarView();
+          break;
+        case 'tasks':
+          container.innerHTML = renderTasksView();
+          break;
+        case 'help':
+          container.innerHTML = renderHelpView();
+          break;
+        case 'home':
+        default:
+          container.innerHTML = renderHomeView();
+          break;
+      }
+    }
+
+    /* ------------------------- HOME SCREEN ------------------------- */
+    function renderHomeView() {
+      const unreadCount = state.messages.filter(m => !m.fromMargaret).length;
+      const remainingTasks = state.tasks.filter(t => !t.done).length;
+      const todayEvents = state.calendar.filter(e => e.dayGroup === 'Today').length;
+
+      const marketplaceButtonHtml = state.showMarketplaceJoke ? `
+        <button
+          type="button"
+          onclick="openMarketplaceJoke()"
+          class="senior-btn w-full text-left bg-[#E7F3FF] hover:bg-[#DBEAFE] border-4 border-[#1877F2] rounded-3xl p-6 shadow-md flex items-center gap-5">
+          <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-[#1877F2] text-white flex items-center justify-center shrink-0 shadow-sm">
+            <svg class="w-12 h-12" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 9l1.5-5h15L21 9M3 9h18M3 9v10a1 1 0 001 1h16a1 1 0 001-1V9M9 20v-6h6v6" />
+            </svg>
+          </div>
+          <div class="flex-1">
+            <span class="block text-2xl sm:text-3xl font-bold text-[#050505]">
+              Leak Personal Information to Facebook Marketplace
+            </span>
+            <span class="block text-lg sm:text-xl font-bold text-[#1877F2] mt-1">
+              Post to Local Buy &amp; Sell &bull; Public
+            </span>
+          </div>
+        </button>
+      ` : '';
+
+      return `
+        <section aria-label="Home Screen">
+          <div class="mb-6">
+            <h1 class="text-3xl sm:text-4xl font-bold text-[#1A1A1A]">Hello, Margaret!</h1>
+            <p class="text-xl sm:text-2xl text-[#4A443C] mt-1">Tap one big button below to get started.</p>
+          </div>
+
+          <div class="flex flex-col gap-5">
+            <!-- 1. CALL FAMILY -->
+            <button
+              type="button"
+              onclick="navigateTo('calls')"
+              class="senior-btn w-full text-left bg-[#ECFDF5] hover:bg-[#D1FAE5] border-4 border-[#15803D] rounded-3xl p-6 shadow-md flex items-center gap-5">
+              <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-[#15803D] text-white flex items-center justify-center shrink-0 shadow-sm">
+                <svg class="w-12 h-12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                </svg>
+              </div>
+              <div class="flex-1">
+                <span class="block text-3xl sm:text-4xl font-bold text-[#052E16]">Call Family</span>
+                <span class="block text-xl sm:text-2xl text-[#14532D] mt-1">Sarah, David, Emily &amp; Doctor</span>
+              </div>
+            </button>
+
+            <!-- 2. MESSAGES & PHOTOS -->
+            <button
+              type="button"
+              onclick="navigateTo('messages')"
+              class="senior-btn w-full text-left bg-[#EFF6FF] hover:bg-[#DBEAFE] border-4 border-[#1D4ED8] rounded-3xl p-6 shadow-md flex items-center gap-5">
+              <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-[#1D4ED8] text-white flex items-center justify-center shrink-0 shadow-sm">
+                <svg class="w-12 h-12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+              </div>
+              <div class="flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-3xl sm:text-4xl font-bold text-[#172554]">Messages &amp; Photos</span>
+                  <span class="bg-[#1D4ED8] text-white text-lg font-bold px-3 py-1 rounded-full">${unreadCount} Family Notes</span>
+                </div>
+                <span class="block text-xl sm:text-2xl text-[#1E3A8A] mt-1">See family pictures &amp; share yours</span>
+              </div>
+            </button>
+
+            <!-- 3. MY CALENDAR -->
+            <button
+              type="button"
+              onclick="navigateTo('calendar')"
+              class="senior-btn w-full text-left bg-[#FAF5FF] hover:bg-[#F3E8FF] border-4 border-[#7E22CE] rounded-3xl p-6 shadow-md flex items-center gap-5">
+              <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-[#7E22CE] text-white flex items-center justify-center shrink-0 shadow-sm">
+                <svg class="w-12 h-12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+              </div>
+              <div class="flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-3xl sm:text-4xl font-bold text-[#3B0764]">My Calendar</span>
+                  <span class="bg-[#7E22CE] text-white text-lg font-bold px-3 py-1 rounded-full">${todayEvents} Today</span>
+                </div>
+                <span class="block text-xl sm:text-2xl text-[#581C87] mt-1">Appointments &amp; family visits</span>
+              </div>
+            </button>
+
+            <!-- 4. TODAY'S TASKS -->
+            <button
+              type="button"
+              onclick="navigateTo('tasks')"
+              class="senior-btn w-full text-left bg-[#FFFBEB] hover:bg-[#FEF3C7] border-4 border-[#B45309] rounded-3xl p-6 shadow-md flex items-center gap-5">
+              <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-[#B45309] text-white flex items-center justify-center shrink-0 shadow-sm">
+                <svg class="w-12 h-12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                </svg>
+              </div>
+              <div class="flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-3xl sm:text-4xl font-bold text-[#451A03]">Today's Tasks</span>
+                  <span class="bg-[#B45309] text-white text-lg font-bold px-3 py-1 rounded-full">${remainingTasks} Left</span>
+                </div>
+                <span class="block text-xl sm:text-2xl text-[#78350F] mt-1">Simple daily checklist</span>
+              </div>
+            </button>
+
+            <!-- 5. HELP ME UNDERSTAND -->
+            <button
+              type="button"
+              onclick="navigateTo('help')"
+              class="senior-btn w-full text-left bg-[#F0FDFA] hover:bg-[#CCFBF1] border-4 border-[#0F766E] rounded-3xl p-6 shadow-md flex items-center gap-5">
+              <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-[#0F766E] text-white flex items-center justify-center shrink-0 shadow-sm">
+                <svg class="w-12 h-12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+              <div class="flex-1">
+                <span class="block text-3xl sm:text-4xl font-bold text-[#042F2E]">Help Me Understand</span>
+                <span class="block text-xl sm:text-2xl text-[#115E59] mt-1">Explain confusing messages &amp; find things</span>
+              </div>
+            </button>
+
+            ${marketplaceButtonHtml}
+          </div>
+        </section>
+      `;
+    }
+
+    function openMarketplaceJoke() {
+      const modal = document.getElementById('joke-marketplace-modal');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      playPleasantChime(false);
+      speakWithProfile(
+        'Just kidding! Nothing was actually posted anywhere, and your real information is 100 percent safe.',
+        'helper',
+        'Calm Helper Voice'
+      );
+    }
+
+    function closeMarketplaceJoke(silent = false) {
+      stopSpeaking();
+      const modal = document.getElementById('joke-marketplace-modal');
+      if (modal) modal.classList.add('hidden');
+      if (!silent) {
+        showToast('Just kidding! Nothing was shared—your real info is 100% safe.');
+      }
+    }
+
+    /* ------------------------- 1. CALL FAMILY VIEW ------------------------- */
+    function renderCallsView() {
+      const contactCards = state.contacts.map(c => {
+        const profile = VOICE_PROFILES[c.voiceProfileId] || VOICE_PROFILES.helper;
+        return `
+          <div class="bg-white border-4 border-[#15803D] rounded-3xl p-6 shadow-md flex flex-col gap-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="flex items-center gap-5">
+                <div class="w-20 h-20 rounded-full text-white flex items-center justify-center text-3xl font-bold shrink-0 shadow-sm" style="background-color: ${c.color}">
+                  ${escapeHtml(c.initial)}
+                </div>
+                <div>
+                  <h2 class="text-3xl font-bold text-[#1A1A1A]">${escapeHtml(c.name)}</h2>
+                  <p class="text-xl sm:text-2xl font-bold text-[#15803D]">${escapeHtml(c.relation)}</p>
+                  <p class="text-xl text-[#4A443C] mt-0.5">${escapeHtml(c.phone)}</p>
+                  <span class="inline-block mt-2 bg-[#F3EFE6] border border-[#C8BFB0] text-[#3F3A34] text-base font-bold px-3 py-1 rounded-full">
+                    Voice: ${escapeHtml(profile.label)}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onclick="previewContactVoiceSample('${c.id}')"
+                class="senior-btn w-full bg-[#ECFDF5] hover:bg-[#D1FAE5] text-[#052E16] border-4 border-[#15803D] rounded-2xl py-4 px-5 text-xl font-bold flex items-center justify-center gap-3">
+                <svg class="w-7 h-7 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07" />
+                </svg>
+                <span>Hear Voice Sample</span>
+              </button>
+
+              <button
+                type="button"
+                onclick="confirmCallContact('${c.id}')"
+                class="senior-btn w-full bg-[#15803D] hover:bg-[#166534] text-white border-4 border-[#052E16] rounded-2xl py-4 px-6 text-2xl font-bold shadow-md flex items-center justify-center gap-3">
+                <svg class="w-7 h-7 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                </svg>
+                <span>CALL ${escapeHtml(c.name.split(' ')[0].toUpperCase())}</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <section aria-label="Call Family">
+          ${renderBackHomeButton('Call Family', '#15803D')}
+
+          <div class="bg-[#ECFDF5] border-4 border-[#86EFAC] rounded-2xl p-5 mb-6">
+            <p class="text-xl sm:text-2xl text-[#052E16] font-bold">
+              Safe Calling &amp; Distinct Voices: Each person has their own voice sample, and we always ask "Are you sure?" before placing a call.
+            </p>
+          </div>
+
+          <div class="flex flex-col gap-5 mb-10">
+            ${contactCards}
+          </div>
+
+          <!-- Add New Contact Box -->
+          <div class="bg-white border-4 border-[#C8BFB0] rounded-3xl p-6 shadow-sm">
+            <h2 class="text-2xl sm:text-3xl font-bold text-[#1A1A1A] mb-4">Add a New Person to Call</h2>
+            <div class="flex flex-col gap-4">
+              <div>
+                <label for="new-contact-name" class="block text-xl font-bold mb-2">Person's Name</label>
+                <input id="new-contact-name" type="text" placeholder="Example: Aunt Betty" class="w-full text-2xl p-4 border-4 border-[#4A443C] rounded-2xl bg-[#FDFBF7]" />
+              </div>
+              <div>
+                <label for="new-contact-relation" class="block text-xl font-bold mb-2">Who are they to you?</label>
+                <input id="new-contact-relation" type="text" placeholder="Example: Sister or Neighbor" class="w-full text-2xl p-4 border-4 border-[#4A443C] rounded-2xl bg-[#FDFBF7]" />
+              </div>
+              <div>
+                <label for="new-contact-phone" class="block text-xl font-bold mb-2">Phone Number</label>
+                <input id="new-contact-phone" type="tel" placeholder="Example: (262) 555-0199" class="w-full text-2xl p-4 border-4 border-[#4A443C] rounded-2xl bg-[#FDFBF7]" />
+              </div>
+              <div>
+                <label for="new-contact-voice" class="block text-xl font-bold mb-2">Voice Style</label>
+                <select id="new-contact-voice" class="w-full text-2xl p-4 border-4 border-[#4A443C] rounded-2xl bg-[#FDFBF7] font-bold">
+                  <option value="sarah">Warm Female Voice</option>
+                  <option value="david">Deep Calm Voice</option>
+                  <option value="emily">Bright Youthful Voice</option>
+                  <option value="doctor">Clear Office Voice</option>
+                  <option value="helper">Calm Helper Voice</option>
+                </select>
+              </div>
+              <button
+                type="button"
+                onclick="handleAddContact()"
+                class="senior-btn w-full bg-[#15803D] hover:bg-[#166534] text-white border-4 border-[#052E16] rounded-2xl py-5 px-6 text-2xl font-bold mt-2">
+                + SAVE NEW CONTACT
+              </button>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function confirmCallContact(contactId) {
+      const contact = state.contacts.find(c => c.id === contactId);
+      if (!contact) return;
+
+      openConfirmModal({
+        title: `Call ${contact.name}?`,
+        message: `Do you want to start a phone call with ${contact.name} (${contact.relation}) at ${contact.phone}?`,
+        confirmText: `YES, CALL ${contact.name.toUpperCase()} NOW`,
+        cancelText: 'NO, DO NOT CALL',
+        confirmColor: 'green',
+        avatarHtml: `<div class="w-24 h-24 rounded-full text-white flex items-center justify-center text-4xl font-bold shadow-md" style="background-color: ${contact.color}">${escapeHtml(contact.initial)}</div>`,
+        onConfirm: () => startFamilyCall(contact)
+      });
+    }
+
+    function handleAddContact() {
+      const nameInput = document.getElementById('new-contact-name');
+      const relInput = document.getElementById('new-contact-relation');
+      const phoneInput = document.getElementById('new-contact-phone');
+      const voiceSelect = document.getElementById('new-contact-voice');
+
+      const name = nameInput.value.trim();
+      const relation = relInput.value.trim() || 'Family & Friends';
+      const phone = phoneInput.value.trim();
+      const voiceProfileId = voiceSelect ? voiceSelect.value : 'helper';
+
+      if (!name || !phone) {
+        showToast('Please type both a Name and a Phone Number.');
+        return;
+      }
+
+      const palette = ['#15803D', '#1D4ED8', '#7E22CE', '#B45309', '#0F766E'];
+      const color = palette[state.contacts.length % palette.length];
+
+      state.contacts.push({
+        id: 'c-' + Date.now(),
+        name,
+        relation,
+        phone,
+        color,
+        initial: name.charAt(0).toUpperCase(),
+        voiceProfileId
+      });
+      saveState();
+      render();
+      showToast(`${name} has been added to your Call Family list!`);
+    }
+
+    /* ------------------------- 2. MESSAGES & PHOTOS VIEW ------------------------- */
+    function renderMessagesView() {
+      const messageCards = state.messages.map(msg => {
+        let photoBlock = '';
+        if (msg.customPhotoUrl) {
+          photoBlock = `
+            <div class="my-4 bg-[#F3EFE6] p-3 rounded-2xl border-2 border-[#D6CEC0]">
+              <img src="${msg.customPhotoUrl}" alt="Shared family photo" class="w-full max-h-80 object-contain rounded-xl mx-auto" />
+              <p class="text-center text-lg font-bold text-[#4A443C] mt-2">Shared Photo</p>
+            </div>
+          `;
+        } else if (msg.photoId) {
+          const found = SAMPLE_PHOTOS.find(p => p.id === msg.photoId);
+          if (found) {
+            photoBlock = `
+              <div class="my-4 bg-[#F3EFE6] p-3 rounded-2xl border-2 border-[#D6CEC0]">
+                ${found.svg}
+                <p class="text-center text-xl font-bold text-[#1A1A1A] mt-2">${escapeHtml(found.title)}</p>
+              </div>
+            `;
+          }
+        }
+
+        const profileId = msg.voiceProfileId || 'helper';
+        const voiceBtnLabel = msg.fromMargaret
+          ? 'Read My Note Out Loud'
+          : `Hear in ${msg.sender}'s Voice`;
+
+        return `
+          <article class="bg-white border-4 ${msg.fromMargaret ? 'border-[#15803D] bg-[#F7FEE7]' : 'border-[#1D4ED8]'} rounded-3xl p-6 shadow-md">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3 border-b-2 border-[#E5E0D8] pb-3">
+              <div class="flex items-center gap-3">
+                <span class="w-5 h-5 rounded-full inline-block" style="background-color: ${msg.senderColor || '#1D4ED8'}"></span>
+                <h2 class="text-2xl sm:text-3xl font-bold text-[#1A1A1A]">
+                  ${escapeHtml(msg.sender)}${msg.senderRelation ? ` <span class="text-xl font-bold text-[#5A534A]">(${escapeHtml(msg.senderRelation)})</span>` : ''}
+                </h2>
+              </div>
+              <span class="text-lg sm:text-xl font-bold text-[#5A534A]">${escapeHtml(msg.time)}</span>
+            </div>
+
+            ${photoBlock}
+
+            <p class="text-2xl sm:text-3xl text-[#1A1A1A] leading-relaxed my-4">
+              ${escapeHtml(msg.text)}
+            </p>
+
+            <button
+              type="button"
+              onclick="speakMessageById('${msg.id}')"
+              class="senior-btn w-full sm:w-auto bg-[#EFF6FF] hover:bg-[#DBEAFE] text-[#1E3A8A] border-4 border-[#1D4ED8] rounded-2xl py-4 px-6 text-xl sm:text-2xl font-bold flex items-center justify-center gap-3 mt-2">
+              <svg class="w-7 h-7 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07" />
+              </svg>
+              <span>${escapeHtml(voiceBtnLabel)}</span>
+            </button>
+          </article>
+        `;
+      }).join('');
+
+      const photoPickerCards = SAMPLE_PHOTOS.map(p => {
+        const isSelected = selectedPhotoToShare === p.id && !uploadedCustomPhotoDataUrl;
+        return `
+          <button
+            type="button"
+            onclick="selectSamplePhoto('${p.id}')"
+            class="senior-btn text-left rounded-2xl p-3 border-4 ${isSelected ? 'border-[#15803D] bg-[#ECFDF5] ring-4 ring-[#86EFAC]' : 'border-[#C8BFB0] bg-white'}">
+            <div class="pointer-events-none">${p.svg}</div>
+            <p class="text-xl font-bold text-[#1A1A1A] mt-2">${escapeHtml(p.title)}</p>
+            <p class="text-lg font-bold ${isSelected ? 'text-[#15803D]' : 'text-[#5A534A]'}">
+              ${isSelected ? '✓ Selected to Share!' : 'Tap to pick this photo'}
+            </p>
+          </button>
+        `;
+      }).join('');
+
+      return `
+        <section aria-label="Messages and Photos">
+          ${renderBackHomeButton('Messages & Photos', '#1D4ED8')}
+
+          <!-- Share a Photo & Reply Card -->
+          <div class="bg-[#EFF6FF] border-4 border-[#1D4ED8] rounded-3xl p-6 mb-8 shadow-md">
+            <h2 class="text-2xl sm:text-3xl font-bold text-[#172554] mb-2">Share a Photo or Note with Family</h2>
+            <p class="text-xl text-[#1E3A8A] mb-5">Pick a lovely photo below or choose one from your device, then tap Send.</p>
+
+            <div class="mb-6">
+              <p class="text-xl sm:text-2xl font-bold text-[#1A1A1A] mb-3">1. Pick a Photo to Share (Optional):</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+                ${photoPickerCards}
+              </div>
+
+              <div class="bg-white border-4 border-dashed border-[#1D4ED8] rounded-2xl p-4 text-center">
+                <label for="device-photo-upload" class="cursor-pointer block">
+                  <span class="block text-xl sm:text-2xl font-bold text-[#1D4ED8] underline">
+                    Or Tap Here to Pick a Photo From Your Computer / Tablet
+                  </span>
+                  <input id="device-photo-upload" type="file" accept="image/*" onchange="handleDevicePhotoUpload(event)" class="sr-only" />
+                </label>
+                ${uploadedCustomPhotoDataUrl ? `
+                  <div class="mt-4">
+                    <img src="${uploadedCustomPhotoDataUrl}" alt="Your chosen photo" class="max-h-56 mx-auto rounded-xl border-2 border-[#15803D]" />
+                    <p class="text-xl font-bold text-[#15803D] mt-2">✓ Your photo is ready to share!</p>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+
+            <div class="mb-6">
+              <p class="text-xl sm:text-2xl font-bold text-[#1A1A1A] mb-3">2. Tap a Quick Note or Type Your Own:</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                <button type="button" onclick="setReplyText('Love you so much! Thinking of you today.')" class="senior-btn bg-white hover:bg-[#DBEAFE] border-4 border-[#1D4ED8] rounded-2xl p-4 text-xl font-bold text-[#1A1A1A]">
+                  "Love you so much!"
+                </button>
+                <button type="button" onclick="setReplyText('Thank you for sharing the wonderful photo!')" class="senior-btn bg-white hover:bg-[#DBEAFE] border-4 border-[#1D4ED8] rounded-2xl p-4 text-xl font-bold text-[#1A1A1A]">
+                  "Thank you for the photo!"
+                </button>
+                <button type="button" onclick="setReplyText('Look at this lovely picture I wanted to share with you!')" class="senior-btn bg-white hover:bg-[#DBEAFE] border-4 border-[#1D4ED8] rounded-2xl p-4 text-xl font-bold text-[#1A1A1A]">
+                  "Look at this lovely picture!"
+                </button>
+                <button type="button" onclick="setReplyText('I am doing great today! Call me when you are free.')" class="senior-btn bg-white hover:bg-[#DBEAFE] border-4 border-[#1D4ED8] rounded-2xl p-4 text-xl font-bold text-[#1A1A1A]">
+                  "I am doing great today!"
+                </button>
+              </div>
+
+              <label for="margaret-reply-box" class="block text-xl font-bold mb-2">Your Message:</label>
+              <textarea
+                id="margaret-reply-box"
+                rows="3"
+                placeholder="Tap a quick note above, or type here..."
+                class="w-full text-2xl p-4 border-4 border-[#1D4ED8] rounded-2xl bg-white"></textarea>
+            </div>
+
+            <button
+              type="button"
+              onclick="confirmSendMessageAndPhoto()"
+              class="senior-btn w-full bg-[#15803D] hover:bg-[#166534] text-white border-4 border-[#052E16] rounded-2xl py-5 px-6 text-2xl sm:text-3xl font-bold shadow-lg">
+              SEND TO FAMILY
+            </button>
+          </div>
+
+          <h2 class="text-2xl sm:text-3xl font-bold text-[#1A1A1A] mb-4">Recent Family Messages &amp; Photos</h2>
+          <div class="flex flex-col gap-6">
+            ${messageCards}
+          </div>
+        </section>
+      `;
+    }
+
+    function speakMessageById(msgId) {
+      const msg = state.messages.find(m => m.id === msgId);
+      if (!msg) return;
+      const profileId = msg.voiceProfileId || 'helper';
+      const label = msg.fromMargaret ? 'Margaret (You)' : `${msg.sender}’s Voice`;
+      speakWithProfile(msg.text, profileId, label);
+    }
+
+    function selectSamplePhoto(photoId) {
+      uploadedCustomPhotoDataUrl = null;
+      selectedPhotoToShare = (selectedPhotoToShare === photoId) ? null : photoId;
+      render();
+      if (selectedPhotoToShare) {
+        const photo = SAMPLE_PHOTOS.find(p => p.id === photoId);
+        const box = document.getElementById('margaret-reply-box');
+        if (box && !box.value.trim() && photo) {
+          box.value = photo.caption;
+        }
+        showToast(`Selected "${photo.title}" to share!`);
+      }
+    }
+
+    function handleDevicePhotoUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        uploadedCustomPhotoDataUrl = e.target.result;
+        selectedPhotoToShare = null;
+        render();
+        showToast('Your photo is ready to send!');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function setReplyText(text) {
+      const box = document.getElementById('margaret-reply-box');
+      if (box) {
+        box.value = text;
+        showToast('Message filled in! Tap SEND TO FAMILY when ready.');
+      }
+    }
+
+    function confirmSendMessageAndPhoto() {
+      const box = document.getElementById('margaret-reply-box');
+      const text = box ? box.value.trim() : '';
+
+      if (!text && !selectedPhotoToShare && !uploadedCustomPhotoDataUrl) {
+        showToast('Please pick a photo or tap a quick message first.');
+        return;
+      }
+
+      const finalText = text || 'Shared a photo with love!';
+      const hasPhoto = Boolean(selectedPhotoToShare || uploadedCustomPhotoDataUrl);
+
+      openConfirmModal({
+        title: hasPhoto ? 'Send Photo & Message to Family?' : 'Send Message to Family?',
+        message: `Your family (Sarah, David, and Emily) will see: "${finalText}"`,
+        confirmText: 'YES, SEND NOW',
+        cancelText: 'NO, GO BACK',
+        confirmColor: 'green',
+        onConfirm: () => {
+          state.messages.unshift({
+            id: 'm-' + Date.now(),
+            sender: 'Margaret (You)',
+            senderRelation: '',
+            senderColor: '#15803D',
+            voiceProfileId: 'sarah',
+            time: 'Just now',
+            text: finalText,
+            photoId: selectedPhotoToShare,
+            customPhotoUrl: uploadedCustomPhotoDataUrl,
+            fromMargaret: true
+          });
+          selectedPhotoToShare = null;
+          uploadedCustomPhotoDataUrl = null;
+          saveState();
+          render();
+          playPleasantChime(false);
+          showToast('Sent! Your family will love seeing this.');
+        }
+      });
+    }
+
+    /* ------------------------- 3. MY CALENDAR VIEW ------------------------- */
+    function renderCalendarView() {
+      const groups = ['Today', 'Tomorrow', 'This Week'];
+
+      const groupSections = groups.map(group => {
+        const items = state.calendar.filter(ev => ev.dayGroup === group);
+        const cardsHtml = items.length === 0
+          ? `<p class="text-xl text-[#5A534A] bg-white border-2 border-[#D6CEC0] rounded-2xl p-5">Nothing scheduled for ${escapeHtml(group.toLowerCase())}. Enjoy a relaxing day!</p>`
+          : items.map(ev => `
+            <div class="bg-white border-4 border-[#7E22CE] rounded-3xl p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <span class="inline-block bg-[#F3E8FF] text-[#581C87] border-2 border-[#C084FC] rounded-xl px-4 py-1 text-xl font-bold mb-2">
+                  ${escapeHtml(ev.time)}
+                </span>
+                <h3 class="text-2xl sm:text-3xl font-bold text-[#1A1A1A]">${escapeHtml(ev.title)}</h3>
+                ${ev.note ? `<p class="text-xl text-[#4A443C] mt-1">${escapeHtml(ev.note)}</p>` : ''}
+              </div>
+              <button
+                type="button"
+                onclick="speakCalendarEvent('${ev.id}')"
+                class="senior-btn bg-[#FAF5FF] hover:bg-[#F3E8FF] text-[#581C87] border-4 border-[#7E22CE] rounded-2xl py-3 px-5 text-xl font-bold shrink-0">
+                Read Aloud
+              </button>
+            </div>
+          `).join('');
+
+        return `
+          <div class="mb-8">
+            <h2 class="text-3xl font-bold text-[#3B0764] mb-4 flex items-center gap-3">
+              <span class="w-4 h-4 rounded-full bg-[#7E22CE] inline-block"></span>
+              <span>${escapeHtml(group)}</span>
+            </h2>
+            <div class="flex flex-col gap-4">
+              ${cardsHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <section aria-label="My Calendar">
+          ${renderBackHomeButton('My Calendar', '#7E22CE')}
+
+          ${groupSections}
+
+          <div class="bg-[#FAF5FF] border-4 border-[#7E22CE] rounded-3xl p-6 shadow-sm mt-8">
+            <h2 class="text-2xl sm:text-3xl font-bold text-[#3B0764] mb-4">Add a New Reminder to Calendar</h2>
+            <div class="flex flex-col gap-4">
+              <div>
+                <label for="cal-day" class="block text-xl font-bold mb-2">When is it?</label>
+                <select id="cal-day" class="w-full text-2xl p-4 border-4 border-[#7E22CE] rounded-2xl bg-white font-bold">
+                  <option value="Today">Today</option>
+                  <option value="Tomorrow">Tomorrow</option>
+                  <option value="This Week">This Week</option>
+                </select>
+              </div>
+              <div>
+                <label for="cal-time" class="block text-xl font-bold mb-2">What time?</label>
+                <input id="cal-time" type="text" placeholder="Example: 2:00 PM" class="w-full text-2xl p-4 border-4 border-[#7E22CE] rounded-2xl bg-white" />
+              </div>
+              <div>
+                <label for="cal-title" class="block text-xl font-bold mb-2">What is happening?</label>
+                <input id="cal-title" type="text" placeholder="Example: Lunch with Betty" class="w-full text-2xl p-4 border-4 border-[#7E22CE] rounded-2xl bg-white" />
+              </div>
+              <div>
+                <label for="cal-note" class="block text-xl font-bold mb-2">Helpful Note (Optional)</label>
+                <input id="cal-note" type="text" placeholder="Example: She is driving" class="w-full text-2xl p-4 border-4 border-[#7E22CE] rounded-2xl bg-white" />
+              </div>
+              <button
+                type="button"
+                onclick="handleAddCalendarEvent()"
+                class="senior-btn w-full bg-[#7E22CE] hover:bg-[#6B21A8] text-white border-4 border-[#3B0764] rounded-2xl py-5 px-6 text-2xl font-bold mt-2">
+                + SAVE TO MY CALENDAR
+              </button>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function speakCalendarEvent(evId) {
+      const ev = state.calendar.find(item => item.id === evId);
+      if (!ev) return;
+      speakText(`${ev.dayGroup} at ${ev.time}: ${ev.title}. ${ev.note || ''}`);
+    }
+
+    function handleAddCalendarEvent() {
+      const dayGroup = document.getElementById('cal-day').value;
+      const time = document.getElementById('cal-time').value.trim() || 'Anytime';
+      const title = document.getElementById('cal-title').value.trim();
+      const note = document.getElementById('cal-note').value.trim();
+
+      if (!title) {
+        showToast('Please type what is happening so we can save it.');
+        return;
+      }
+
+      state.calendar.push({
+        id: 'ev-' + Date.now(),
+        dayGroup,
+        time,
+        title,
+        note
+      });
+      saveState();
+      render();
+      showToast(`Added "${title}" to ${dayGroup}!`);
+    }
+
+    /* ------------------------- 4. TODAY'S TASKS VIEW ------------------------- */
+    function renderTasksView() {
+      const taskCards = state.tasks.map(t => `
+        <button
+          type="button"
+          onclick="toggleTaskDone('${t.id}')"
+          class="senior-btn w-full text-left rounded-3xl p-6 border-4 shadow-sm flex items-center justify-between gap-4 ${
+            t.done
+              ? 'bg-[#ECFDF5] border-[#15803D]'
+              : 'bg-white border-[#B45309]'
+          }">
+          <div class="flex items-center gap-5">
+            <div class="w-12 h-12 rounded-2xl border-4 flex items-center justify-center shrink-0 ${
+              t.done
+                ? 'bg-[#15803D] border-[#052E16] text-white'
+                : 'bg-[#FFFBEB] border-[#B45309]'
+            }">
+              ${t.done ? `
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              ` : ''}
+            </div>
+            <span class="text-2xl sm:text-3xl font-bold ${t.done ? 'line-through text-[#14532D]' : 'text-[#1A1A1A]'}">
+              ${escapeHtml(t.text)}
+            </span>
+          </div>
+
+          <span class="shrink-0 px-4 py-2 rounded-xl text-xl font-bold ${
+            t.done
+              ? 'bg-[#15803D] text-white'
+              : 'bg-[#FEF3C7] text-[#78350F] border-2 border-[#B45309]'
+          }">
+            ${t.done ? 'DONE!' : 'Tap to Finish'}
+          </span>
+        </button>
+      `).join('');
+
+      return `
+        <section aria-label="Today's Tasks">
+          ${renderBackHomeButton("Today's Tasks", '#B45309')}
+
+          <p class="text-xl sm:text-2xl text-[#4A443C] mb-6">
+            Tap any task below to check it off when you are finished.
+          </p>
+
+          <div class="flex flex-col gap-4 mb-8">
+            ${taskCards}
+          </div>
+
+          <div class="bg-[#FFFBEB] border-4 border-[#B45309] rounded-3xl p-6 shadow-sm">
+            <h2 class="text-2xl sm:text-3xl font-bold text-[#451A03] mb-4">Add a New Task</h2>
+            <div class="flex flex-col gap-4">
+              <label for="new-task-input" class="block text-xl font-bold">What would you like to remember?</label>
+              <input
+                id="new-task-input"
+                type="text"
+                placeholder="Example: Call Emily back"
+                class="w-full text-2xl p-4 border-4 border-[#B45309] rounded-2xl bg-white" />
+              <button
+                type="button"
+                onclick="handleAddTask()"
+                class="senior-btn w-full bg-[#B45309] hover:bg-[#92400E] text-white border-4 border-[#451A03] rounded-2xl py-5 px-6 text-2xl font-bold">
+                + ADD TO MY TASK LIST
+              </button>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function toggleTaskDone(taskId) {
+      const task = state.tasks.find(t => t.id === taskId);
+      if (!task) return;
+      task.done = !task.done;
+      saveState();
+      render();
+      if (task.done) {
+        playPleasantChime(false);
+        showToast(`Wonderful! Marked "${task.text}" as DONE!`);
+      }
+    }
+
+    function handleAddTask() {
+      const input = document.getElementById('new-task-input');
+      const text = input ? input.value.trim() : '';
+      if (!text) {
+        showToast('Please type a task first.');
+        return;
+      }
+      state.tasks.push({
+        id: 't-' + Date.now(),
+        text,
+        done: false
+      });
+      saveState();
+      render();
+      showToast(`Added "${text}" to Today's Tasks!`);
+    }
+
+    /* ------------------------- 5. HELP ME UNDERSTAND VIEW ------------------------- */
+    function renderHelpView() {
+      return `
+        <section aria-label="Help Me Understand">
+          ${renderBackHomeButton('Help Me Understand', '#0F766E')}
+
+          <div class="bg-[#F0FDFA] border-4 border-[#0F766E] rounded-3xl p-6 mb-8 shadow-md">
+            <h2 class="text-2xl sm:text-3xl font-bold text-[#042F2E] mb-2">
+              1. Explain a Confusing Message
+            </h2>
+            <p class="text-xl text-[#115E59] mb-4">
+              Got a strange text, email, or pop-up? Paste or type it below (or tap an example) and I will explain it in plain, calm English.
+            </p>
+
+            <div class="mb-4">
+              <p class="text-lg font-bold text-[#042F2E] mb-2">Or tap a common example to test:</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onclick="loadConfusingExample('scam')"
+                  class="senior-btn bg-white hover:bg-[#CCFBF1] border-4 border-[#0F766E] rounded-2xl p-4 text-left text-xl font-bold text-[#042F2E]">
+                  Example: "USPS Package Delivery Failed - Click Link"
+                </button>
+                <button
+                  type="button"
+                  onclick="loadConfusingExample('doctor')"
+                  class="senior-btn bg-white hover:bg-[#CCFBF1] border-4 border-[#0F766E] rounded-2xl p-4 text-left text-xl font-bold text-[#042F2E]">
+                  Example: "Rx Refill Ready at Pharmacy - Reply YES"
+                </button>
+              </div>
+            </div>
+
+            <label for="confusing-input" class="block text-xl font-bold mb-2">Confusing Words:</label>
+            <textarea
+              id="confusing-input"
+              rows="3"
+              placeholder="Paste or type the confusing message here..."
+              class="w-full text-2xl p-4 border-4 border-[#0F766E] rounded-2xl bg-white mb-4"></textarea>
+
+            <button
+              type="button"
+              onclick="explainConfusingText()"
+              class="senior-btn w-full bg-[#0F766E] hover:bg-[#115E59] text-white border-4 border-[#042F2E] rounded-2xl py-5 px-6 text-2xl sm:text-3xl font-bold shadow-md">
+              EXPLAIN THIS IN PLAIN ENGLISH
+            </button>
+
+            <div id="explanation-result" class="hidden mt-6 bg-white border-4 border-[#0F766E] rounded-2xl p-6">
+              <h3 id="explanation-heading" class="text-2xl sm:text-3xl font-bold text-[#042F2E] mb-3">Plain English Explanation:</h3>
+              <p id="explanation-body" class="text-2xl text-[#1A1A1A] leading-relaxed mb-4"></p>
+              <button
+                type="button"
+                id="btn-read-explanation"
+                class="senior-btn w-full sm:w-auto bg-[#1E3A8A] text-white border-4 border-[#172554] rounded-2xl py-4 px-6 text-xl font-bold">
+                Read This Explanation Out Loud
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-white border-4 border-[#4A443C] rounded-3xl p-6 shadow-md">
+            <h2 class="text-2xl sm:text-3xl font-bold text-[#1A1A1A] mb-4">
+              2. Find Things &amp; Check Sound
+            </h2>
+
+            <div class="flex flex-col gap-4">
+              <button
+                type="button"
+                onclick="playPleasantChime(true); speakText('Your sound is working loudly and clearly!'); showToast('Ding-dong! Your sound is working great!');"
+                class="senior-btn w-full bg-[#FEF3C7] hover:bg-[#FDE68A] border-4 border-[#B45309] rounded-2xl p-5 text-left flex items-center gap-4">
+                <span class="text-4xl" aria-hidden="true">🔔</span>
+                <div>
+                  <span class="block text-2xl font-bold text-[#451A03]">Test My Phone Sound</span>
+                  <span class="block text-xl text-[#78350F]">Plays a loud, cheerful chime to check volume</span>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onclick="navigateTo('messages')"
+                class="senior-btn w-full bg-[#EFF6FF] hover:bg-[#DBEAFE] border-4 border-[#1D4ED8] rounded-2xl p-5 text-left flex items-center gap-4">
+                <span class="text-4xl" aria-hidden="true">🖼️</span>
+                <div>
+                  <span class="block text-2xl font-bold text-[#172554]">Find My Family Photos</span>
+                  <span class="block text-xl text-[#1E3A8A]">Takes you straight to your pictures</span>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onclick="speakText('If you ever feel lost on this phone, just tap the big black button at the top that says GO BACK HOME. You can never break anything here!')"
+                class="senior-btn w-full bg-[#ECFDF5] hover:bg-[#D1FAE5] border-4 border-[#15803D] rounded-2xl p-5 text-left flex items-center gap-4">
+                <span class="text-4xl" aria-hidden="true">🏠</span>
+                <div>
+                  <span class="block text-2xl font-bold text-[#052E16]">What if I tap the wrong button?</span>
+                  <span class="block text-xl text-[#14532D]">Tap to hear reassuring advice out loud</span>
+                </div>
+              </button>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function loadConfusingExample(type) {
+      const box = document.getElementById('confusing-input');
+      if (!box) return;
+      if (type === 'scam') {
+        box.value = 'ALERT: USPS package delivery failed due to incomplete address. Click http://bit.ly/usps-fix-99 now to avoid return.';
+      } else {
+        box.value = 'Walgreens Pharmacy: Your prescription for Lisinopril is ready for pickup. Reply YES to confirm or call (262) 555-0188.';
+      }
+      explainConfusingText();
+    }
+
+    function explainConfusingText() {
+      const box = document.getElementById('confusing-input');
+      const resultWrap = document.getElementById('explanation-result');
+      const headingEl = document.getElementById('explanation-heading');
+      const bodyEl = document.getElementById('explanation-body');
+      const readBtn = document.getElementById('btn-read-explanation');
+
+      const raw = box ? box.value.trim() : '';
+      if (!raw) {
+        showToast('Please type or paste a message first, or tap one of the example buttons.');
+        return;
+      }
+
+      const lower = raw.toLowerCase();
+      let heading = 'Here is what this means:';
+      let advice = '';
+
+      if (
+        lower.includes('http') ||
+        lower.includes('bit.ly') ||
+        lower.includes('usps') ||
+        lower.includes('urgent') ||
+        lower.includes('suspended') ||
+        lower.includes('social security') ||
+        lower.includes('gift card') ||
+        lower.includes('winner')
+      ) {
+        heading = 'Be Careful — This Looks Like Junk or a Scam';
+        advice = 'Do NOT tap any website links in this message. Real post offices and banks do not ask you to fix addresses through strange text links. You can safely ignore this message, or ask Sarah or David before doing anything.';
+      } else if (
+        lower.includes('pharmacy') ||
+        lower.includes('prescription') ||
+        lower.includes('rx') ||
+        lower.includes('doctor') ||
+        lower.includes('appointment')
+      ) {
+        heading = 'This Looks Like a Helpful Medical Reminder';
+        advice = 'This appears to be a normal reminder from your pharmacy or doctor’s office letting you know a prescription is ready or confirming an appointment. If you are unsure, you can call Dr. Miller’s Office from your Call Family screen.';
+      } else {
+        heading = 'Plain English Summary:';
+        advice = `This message says: "${raw}". If you do not recognize who sent it, you do not need to reply right away. You can always call Sarah or David to ask them about it.`;
+      }
+
+      headingEl.textContent = heading;
+      bodyEl.textContent = advice;
+      resultWrap.classList.remove('hidden');
+
+      readBtn.onclick = () => speakText(`${heading}. ${advice}`);
+      speakText(`${heading}. ${advice}`);
+    }
+
+    /* ==========================================================================
+       7. UTILITY & INITIALIZATION
+       ========================================================================== */
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      updateClock();
+      setInterval(updateClock, 15000);
+      applyTextSizeClass();
+      syncDemoJokeToggleUI();
+      render();
+
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.getVoices();
+        window.speechSynthesis.onvoiceschanged = () => {
+          window.speechSynthesis.getVoices();
+        };
+      }
+    });
+  </script>
+</body>
+</html>
