@@ -1,4 +1,12 @@
-README = r"""# Margaret's Phone
+## AI Use Notice
+
+This project was made with assistance from **Google Gemini** and **ChatGPT**.
+
+If you copy, share, or redistribute this project, you must include this AI Use Notice in the accompanying README or other project documentation. Do not remove this notice when sharing the project.
+
+---
+
+# Margaret's Phone
 
 A simple, accessibility-focused phone interface prototype designed to make common tasks easier to find and use. The interface uses large controls, clear labels, high-contrast focus indicators, and optional read-aloud support.
 
@@ -103,8 +111,3 @@ To change the default content, edit `DEFAULT_DATA`. Existing browser data may ov
 ## Project Status
 
 This is a standalone front-end prototype. It demonstrates an accessible, simplified phone-like interface; it is not a replacement for a real phone application or a production communications service.
-"""
-from pathlib import Path
-path = Path("/mnt/data/README-margarets-phone.md")
-path.write_text(README, encoding="utf-8")
-print(f"Created {path} ({path.stat().st_size:,} bytes)")
